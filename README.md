@@ -68,5 +68,5 @@ The executable is in `target/release`. Optional photo regression tests use priva
 
 ## Releases
 
-[GitHub Actions](.github/workflows/release.yml) tests and builds on Windows and Linux. Pushing a version tag such as `v0.7.0` publishes both archives and checksums after both builds pass. Pull requests and main branch pushes build without publishing.
+[GitHub Actions](.github/workflows/release.yml) tests and builds on Windows and Linux. Pushing a version tag such as `v1.0.0` publishes both archives and checksums after both builds pass. Pull requests and main branch pushes build without publishing.
 

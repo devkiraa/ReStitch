@@ -1,6 +1,6 @@
 [package]
 name = "restitch"
-version = "0.7.0"
+version = "1.0.0"
 edition = "2024"
 description = "Offline torn paper reconstruction and document assembly from photos and scans"
 repository = "https://github.com/devkiraa/ReStitch"

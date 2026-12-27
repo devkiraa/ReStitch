@@ -1002,7 +1002,7 @@ fn main() -> eframe::Result {
         eframe::NativeOptions {
             viewport: ViewportBuilder::default()
                 .with_icon(icon)
-                .with_title("ReStitch 0.7.0 — Paper Reconstruction")
+                .with_title("ReStitch 1.0.0 — Paper Reconstruction")
                 .with_inner_size([1200., 850.])
                 .with_min_inner_size([870., 660.])
                 .with_drag_and_drop(true),

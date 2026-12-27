@@ -3,6 +3,7 @@ mod assist;
 mod background;
 mod book;
 mod editor;
+mod enhance;
 mod flatten;
 mod input;
 mod jobs;
@@ -40,6 +41,7 @@ use std::path::PathBuf;
 
 #[derive(Default, Clone)]
 struct Desk {
+    enhancement: enhance::Options,
     editor: editor::Editor,
     undo: Vec<project::State>,
     redo: Vec<project::State>,
@@ -61,6 +63,7 @@ struct Desk {
     corners: Option<flatten::Corners>,
     correction: Option<(TextureHandle, flatten::Corners)>,
     zoom_factor: Option<f32>,
+    read_zoom: bool,
     pan: bool,
     book: Book,
     drag_start: Option<(i32, i32)>,
@@ -104,6 +107,8 @@ impl Desk {
         self.drag_before = None;
         self.project = false;
         self.show_gaps = false;
+        self.enhancement = Default::default();
+        self.read_zoom = false;
         self.repair = true;
         self.book = Book::new(parts);
         if count > 0 {
@@ -226,7 +231,12 @@ impl Desk {
         }
     }
     fn render(&self) -> Result<(RgbaImage, i32, i32), String> {
-        paper::compose(&self.book.active().parts, self.transparent, self.repair)
+        enhance::render(
+            self.book.active(),
+            self.transparent,
+            self.repair,
+            self.enhancement,
+        )
     }
     fn save_pdf(&mut self) {
         let dir = self
@@ -505,13 +515,20 @@ impl Desk {
                         }
                     }
                 }
+                let factor = if self.show_gaps {
+                    1.
+                } else {
+                    self.enhancement.scale as f32
+                };
                 let b = Rect::from_min_size(
                     pos2(x as f32, y as f32),
-                    vec2(img.width() as f32, img.height() as f32),
+                    vec2(img.width() as f32, img.height() as f32) / factor,
                 );
                 let max = ctx.input(|i| i.max_texture_side) as u32;
                 let img = if img.width().max(img.height()) > max {
-                    image::imageops::thumbnail(&img, max.min(img.width()), max.min(img.height()))
+                    image::DynamicImage::ImageRgba8(img)
+                        .thumbnail(max, max)
+                        .into_rgba8()
                 } else {
                     img
                 };
@@ -553,6 +570,12 @@ impl Desk {
             self.zoom = scale.x.min(scale.y) * 0.92;
             self.offset = rect.size() / 2. - bounds.center().to_vec2() * self.zoom;
             self.fit = false;
+        }
+        if !self.preview || self.enhancement.text != enhance::Text::Read {
+            self.read_zoom = false;
+        } else if self.read_zoom && self.composite.is_some() {
+            self.zoom_factor = Some((4. / self.zoom).max(1.));
+            self.read_zoom = false;
         }
         if let Some(factor) = self.zoom_factor.take() {
             let z = (self.zoom * factor).clamp(0.01, 12.);
@@ -906,6 +929,29 @@ impl Desk {
                 }
                 ui.separator();
                 section(ui,"FINISH");
+                let previous=self.enhancement;
+                ui.horizontal(|ui|{
+                    ui.label("Upscale");
+                    for scale in [1,2,4]{
+                        ui.selectable_value(&mut self.enhancement.scale,scale,format!("{scale}×"));
+                    }
+                });
+                ui.horizontal(|ui|{
+                    ui.label("Text");
+                    ui.selectable_value(&mut self.enhancement.text,enhance::Text::Off,"Off");
+                    ui.selectable_value(&mut self.enhancement.text,enhance::Text::Clean,"Clean").on_hover_text("Lighten paper and keep color in preview and export.");
+                    if ui.selectable_value(&mut self.enhancement.text,enhance::Text::Read,"Read").on_hover_text("High-contrast grayscale for faint print. Applies to Preview, PNG and PDF. Click to zoom in.").clicked(){
+                        self.read_zoom=true;
+                        self.preview=true;
+                        if self.show_gaps{self.show_gaps=false;self.composite=None;}
+                    }
+                });
+                if self.enhancement!=previous{
+                    self.show_gaps=false;
+                    self.preview=true;
+                    self.composite=None;
+                }
+
                 let change=ui.checkbox(&mut self.repair,"Close narrow gaps").on_hover_text("Uses nearby pixels to blend torn edges.").changed();
                 if ui.checkbox(&mut self.transparent,"Transparent background").changed() || change{
                     self.preview=true;
@@ -1002,7 +1048,7 @@ fn main() -> eframe::Result {
         eframe::NativeOptions {
             viewport: ViewportBuilder::default()
                 .with_icon(icon)
-                .with_title("ReStitch 1.0.0 — Paper Reconstruction")
+                .with_title("ReStitch 1.1.1 — Paper Reconstruction")
                 .with_inner_size([1200., 850.])
                 .with_min_inner_size([870., 660.])
                 .with_drag_and_drop(true),
@@ -1246,6 +1292,27 @@ fn phone() {
     let image = desk.render().unwrap().0;
     let (w, h) = image.dimensions();
     assert!(w < h && (0.54..0.68).contains(&(w as f32 / h as f32)));
+    let options = enhance::Options {
+        scale: 2,
+        text: enhance::Text::Clean,
+    };
+    desk.enhancement = options;
+    desk.make_preview(&ctx);
+    assert_eq!(
+        desk.composite.as_ref().unwrap().1.size(),
+        vec2(w as f32, h as f32)
+    );
+    let cleaned = desk.render().unwrap().0;
+    assert_eq!(cleaned.dimensions(), (w * 2, h * 2));
+    image::imageops::crop_imm(&cleaned, w * 14 / 10, h * 7 / 10, 540, 420)
+        .to_image()
+        .save("target/clean-preview.png")
+        .unwrap();
+    image::imageops::crop_imm(&image, w * 14 / 10 / 2, h * 7 / 10 / 2, 270, 210)
+        .to_image()
+        .save("target/original-preview.png")
+        .unwrap();
+    desk.enhancement = Default::default();
     // Masthead, QR, left headline and bottom photograph must keep their relative positions.
     let center = |i: usize| {
         let p = &desk.book.active().parts[i];

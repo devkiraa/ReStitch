@@ -5,6 +5,7 @@ use std::io::{Read, Write};
 
 #[derive(Clone, PartialEq)]
 pub struct State {
+    enhancement: crate::enhance::Options,
     pages: Vec<Vec<[i32; 4]>>,
     groups: Vec<BTreeSet<usize>>,
     images: Vec<(std::sync::Arc<RgbaImage>, bool)>,
@@ -19,6 +20,7 @@ pub struct State {
 impl Desk {
     pub fn state(&self) -> State {
         State {
+            enhancement: self.enhancement,
             groups: self.editor.groups.clone(),
             images: self
                 .book
@@ -110,6 +112,7 @@ impl Desk {
         self.book.current = s.current;
         self.book.grouped = s.grouped;
         self.locks = s.locks;
+        self.enhancement = s.enhancement;
         self.repair = s.repair;
         self.transparent = s.transparent;
         self.refresh(ctx, false);
@@ -177,6 +180,9 @@ pub fn save(d: &Desk, path: &std::path::Path) -> std::io::Result<()> {
         out.write_all(img)?;
     } else {
         out.write_all(&[0; 8])?
+    }
+    if d.enhancement != Default::default() {
+        out.write_all(&[d.enhancement.scale as u8, d.enhancement.text as u8])?;
     }
     std::fs::write(path, out.finish()?)
 }
@@ -301,8 +307,23 @@ pub fn open(path: &std::path::Path, ctx: &Context) -> std::io::Result<Desk> {
             d.editor.before = Some(img.into());
         }
     }
-    if r.read(&mut [0])? != 0 {
-        return Err(invalid());
+    let mut extra = [0];
+    if r.read(&mut extra)? != 0 {
+        if !matches!(extra[0], 1 | 2 | 4) {
+            return Err(invalid());
+        }
+        let [clean] = read(&mut r)?;
+        if clean > 2 || r.read(&mut [0])? != 0 {
+            return Err(invalid());
+        }
+        d.enhancement = crate::enhance::Options {
+            scale: extra[0] as u32,
+            text: match clean {
+                0 => crate::enhance::Text::Off,
+                1 => crate::enhance::Text::Clean,
+                _ => crate::enhance::Text::Read,
+            },
+        };
     }
     d.refresh(ctx, false);
     d.status = "Project opened".into();

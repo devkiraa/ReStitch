@@ -1,56 +1,172 @@
-# ReStitch — Torn Paper Reconstruction for Windows and Linux
+<p align="center">
+  <img src="restitch-logo.png" width="104" height="104" alt="ReStitch logo, a sheet of paper with a torn seam">
+</p>
 
-[Download the latest release](https://github.com/devkiraa/ReStitch/releases/latest) · [Build status](https://github.com/devkiraa/ReStitch/actions/workflows/release.yml) · [Report a problem](https://github.com/devkiraa/ReStitch/issues)
+<h1 align="center">ReStitch</h1>
+<p align="center"><strong>Reconstruct torn paper from photos and scans on Windows and Linux.</strong></p>
+<p align="center">
+  <a href="https://github.com/devkiraa/ReStitch/releases/latest">Download ReStitch</a> ·
+  <a href="#try-the-sample">Try the sample</a> ·
+  <a href="#reconstruct-your-own-document">User guide</a> ·
+  <a href="#build-from-source">Build from source</a>
+</p>
 
-ReStitch is an offline Rust desktop app for reassembling torn documents from photos and scans. It separates paper fragments from the background, estimates their rotation, and compares torn edges, printed lines and colors. You can correct the layout by hand and export a PNG or multi-page PDF. Your documents stay on your computer.
+ReStitch is an offline desktop app for piecing together torn documents. Open a photo of scattered fragments or a folder of scans. ReStitch separates the paper from the background, estimates which edges fit, and rotates the pieces into a suggested layout. You can correct the joins by hand and save the result as a **PNG**, a **multi-page PDF**, or an **editable project**.
+
+| Before · four separate fragments | After · one reconstructed page |
+| :---: | :---: |
+| ![Four pieces of a field note scattered on a dark surface](sample.png) | ![The reconstructed field note with the title The coastal trail and four aligned lines of text](sample-reconstructed.png) |
+
+The example above uses the included field note. Look at the **a** in “coastal” and the first line of the paragraph. Both cross torn edges. The result came from ReStitch using the [sample settings](#try-the-sample).
 
 ## Download and run
 
-| System | Release file | Start |
+Choose the archive for your computer from the [latest GitHub release](https://github.com/devkiraa/ReStitch/releases/latest). Extract it before starting the app. You can use the prebuilt version without installing Rust.
+
+| System | Archive | Start the app |
 | --- | --- | --- |
-| Windows x86-64 | `ReStitch-Windows-x86_64.zip` | Extract the ZIP and run `ReStitch.exe`. |
-| Linux x86-64 | `ReStitch-Linux-x86_64.tar.gz` | Extract the archive and run `./ReStitch` in a graphical session. |
+| Windows x86-64 | `ReStitch-Windows-x86_64.zip` | Double-click `ReStitch.exe` in the extracted folder. |
+| Linux x86-64 | `ReStitch-Linux-x86_64.tar.gz` | Open a terminal in the extracted folder and run `./ReStitch`. |
 
-The Linux build targets Ubuntu 22.04 or compatible systems with OpenGL, X11 or XWayland, and a desktop portal for file dialogs. Each release includes SHA-256 checksums. On Linux, use `sha256sum ReStitch-Linux-x86_64.tar.gz`. On Windows, use `Get-FileHash .\ReStitch-Windows-x86_64.zip` in PowerShell and compare the hash with the release's `SHA256SUMS.txt`.
+The Linux build targets Ubuntu 22.04 and compatible systems. It needs OpenGL, X11 or XWayland, and a desktop portal for file dialogs.
 
-## How to reconstruct a torn document
+<details>
+<summary>Verify a download with SHA-256</summary>
 
-1. Place fragments face up on a contrasting surface. Leave space between pieces and a clear border around the photo. Shoot from directly above in even light.
-2. Choose **Open image** or **Open folder**. You can also drag files or a folder into the window. Supported formats include JPEG, PNG, WebP, BMP and TIFF. Keep photos at the same scale.
-3. Check the cutouts. For a tilted photo, try **Edit → Auto perspective** or **Flatten** to adjust four corners. To remove remaining background, adjust **Background settings → Color tolerance** and detect again. These operations reset the layout.
-4. Choose **Auto-rotate and join**. Use **Print** for printed pages, **Outline** for shape matching, or **Join without rotating** to keep the current angles.
-5. Inspect the seams in **Preview**. Switch to **Edit pieces** to correct a match. Use **Save page PNG** for one page or **Save all PDF** for every page in order.
+Download `SHA256SUMS.txt` from the same release and compare the entry for your archive with the output of the command for your system.
 
-Try the [sample image](sample.png) with Auto mode to explore the tools without using a personal document.
+**Windows PowerShell**
 
-![Four separated fragments of a torn field notes page on a dark background](sample.png)
+```powershell
+Get-FileHash .\ReStitch-Windows-x86_64.zip -Algorithm SHA256
+```
 
-## Editing and page management
+**Linux**
 
-- **Move** a piece by dragging or nudging with arrow keys. Ctrl-click or use **Box** to select several pieces. Group them to move them together. Ungroup before individual edits or rejoining.
-- **Lock** prevents accidental moves. **Edit → Magnetic snap** aligns nearby matching edges. Hold Alt when releasing to bypass snapping.
-- **Eraser** removes pixels from a cutout. **Split** cuts it along a straight line. Neither changes the source file.
-- **Ctrl+Z** and **Ctrl+Y** undo and redo up to 60 layout edits in the current session. **F11** toggles full screen. Scroll to zoom, right-drag to pan, or drag in Preview.
-- **Compare** shows a reduced copy of the original photo or a grid of folder images alongside the reconstructed page.
-- The first join groups pieces into pages. Unmatched pieces get separate pages. Switch pages using thumbnails. Drag a piece to another tab or **+ New page**, or use **Move to** and **Merge into**. Later joins affect the current page.
-- **Edit → Show possible gaps** highlights enclosed holes in amber for review. **Close narrow gaps** blends nearby pixels and may change letters or fine details. Keep the originals for verification.
+```sh
+sha256sum ReStitch-Linux-x86_64.tar.gz
+```
 
-## Projects, privacy and recovery
+</details>
 
-Choose **Project → Save project as** to save a portable `.restitch` file with cutouts, page layouts, groups, locks and a reduced source preview. Treat projects and recovery files as sensitive if the original document is private. Older `.shreader` projects can still be opened.
+## Try the sample
 
-ReStitch checks for changes about every 10 seconds when idle. Choose **Project → Recover autosave** before opening other work. There is one rolling snapshot. Save named projects to keep separate copies.
+1. Choose **Open image** and select [sample.png](sample.png). Open just this file so the finished example stays out of the input.
+2. Under **Background settings**, set **Color tolerance** to **14** and click **Detect again and reset**. You should see four pieces. The sample’s dark ink is close to the background color, so a higher tolerance can remove parts of letters along the tears.
+3. Leave **Assembly** on **Auto** and click **Auto-rotate and join**. The bottom bar shows progress. Preview opens when the join finishes.
+4. Choose **Fit view**. You should see one page titled *The coastal trail*. Click **Compare** to check it against the source, or open the [expected result](sample-reconstructed.png).
+5. Try **Save page PNG** to export the 680 × 460 page at **1×**.
 
-- Windows stores it in `%LOCALAPPDATA%\ReStitch\Recovery.restitch`.
-- Linux uses `$XDG_STATE_HOME/ReStitch/Recovery.restitch` or `~/.local/state/ReStitch/Recovery.restitch`.
+## Reconstruct your own document
 
-## Limits
+### 1. Photograph or scan the pieces
 
-Automatic assembly supports up to 16 fragments per page and up to 80 files or pieces per batch, with a 24-million-pixel cropped area limit. Input dimensions are scaled to at most 2,500 pixels per side. Tiny specks may be discarded. Similar text, shadows, warped paper and missing edges can lead to false joins or missed matches. ReStitch compares visual patterns. It does not transcribe text, recover missing words or create searchable PDFs.
+- Lay the fragments flat, face up, with space between them. Keep the outer border of the photograph clear so ReStitch can estimate the background.
+- Use a plain, matte surface that contrasts with both the paper and the ink. Avoid shadows across tears, reflected light and heavy patterns.
+- Hold the camera directly above the page. For multiple photos, keep the camera distance and zoom fixed. Two edges photographed at different scales may appear to be different lengths.
+- Use the original photos when possible. Small letters can lose their strokes in a compressed copy or a screenshot.
+
+Use **Open image** for one photo with several pieces. Use **Open folder** for several photos or scans taken at the same scale. You can also drag a file or folder into the window. ReStitch reads JPEG, PNG, WebP, BMP and TIFF files directly inside the selected folder. Keep copies and previous exports elsewhere to avoid detecting the same piece twice.
+
+### 2. Check the cutouts
+
+Compare the detected count with the pieces you photographed. If a photo was taken at an angle, try **Edit → Auto perspective** or choose **Flatten** and adjust the four corners manually. Perspective correction works on a single photo and needs a flat surface. A curled or folded page may need to be photographed again.
+
+Under **Background settings**, lower **Color tolerance** if the app removed ink or paper. Raise it gradually if parts of the background remain. Click **Detect again and reset** to check the new cutouts.
+
+> **Save your project before starting over.** Changing perspective or detecting again rebuilds the page layout from the input. For a small correction, use the Eraser or Split tool instead.
+
+### 3. Choose how to match pieces
+
+| Setting | When to use it | What ReStitch does |
+| --- | --- | --- |
+| **Auto** | First attempt or mixed content | Chooses a matching method from the detected fragments. |
+| **Print** | Newspapers, forms and printed text | Compares printed lines, color and edge shapes. |
+| **Outline** | Drawings, blank margins or sparse text | Uses the shape of the torn edges. |
+
+Click **Auto-rotate and join** to search for orientations and positions. If all fragments already face the right way, **Join without rotating** keeps their current angles. Use **Rotate page 90°** if the finished layout is sideways.
+
+### 4. Review matches across pages
+
+The first join separates the batch into likely pages. **Each unmatched piece gets its own page.** Later joins work on the current page. Select a thumbnail to switch pages and hover over the confidence label for more detail.
+
+Confidence describes how strongly the visual evidence supports a match. Repeated columns or similar tears can still lead to mistakes. Zoom in and follow a line of text, a rule or the edge of a picture across each seam.
+
+- **A piece belongs elsewhere.** In **Edit pieces**, drag it to another page thumbnail or **+ New page**. You can also use **Move to**.
+- **Two pages belong together.** Use **Merge into** to put their pieces on the same page. Review the layout and join that page again if needed.
+- **A join looks wrong.** Undo the join, try another matching mode, or move and rotate the pieces by hand. Unlock and ungroup pieces on the current page before rejoining.
+
+### 5. Edit the layout
+
+| Tool | How to use it |
+| --- | --- |
+| **Move** | Drag a piece or nudge it with the arrow keys. Select one piece to rotate it by 1° or 90° in either direction. |
+| **Box** and **Group** | Drag a selection box or Ctrl-click several pieces. Group them to move them together. Ungroup to edit them individually. |
+| **Lock** | Protect an aligned piece from accidental movement. Unlock it before rotating the whole page. |
+| **Magnetic snap** | Enable it in **Edit** to align nearby matching edges. Hold Alt as you release a piece to bypass snapping. |
+| **Eraser** | Brush away leftover background on a cutout. The source file stays unchanged. |
+| **Split** | Draw a straight cut through a fragment when detection combined two pieces. Switch to **Move** to pull them apart. |
+| **Compare** | View a reduced copy of the original photo or a grid of folder images beside the reconstruction. |
+
+## Improve text readability
+
+For faint print, try **Finish → Upscale → 4×**, then **Text → Read**. Read opens Preview at a minimum of 400% zoom. Drag to follow a line of text and choose **Fit view** to return to the whole page.
+
+| Text mode | Result | Best for |
+| --- | --- | --- |
+| **Off** | Preserves the paper and ink colors | Checking the original appearance at 1× |
+| **Clean** | Brightens the paper and strengthens faded print while retaining color in illustrations | Pages with text and photos |
+| **Read** | Estimates the paper brightness around the letters and increases contrast in grayscale | Small, low-contrast print |
+
+**Zoom** changes what you see on screen. **Upscale** changes the number of pixels in the rendered page. At 2×, a 1,000 × 1,500 page becomes 2,000 × 3,000. The physical PDF page size stays the same. Text mode and scale apply to Preview, the current PNG and **every page** in a PDF.
+
+Use **Edit → Show possible gaps** to highlight enclosed holes in amber. This overlay appears only in Preview. **Close narrow gaps** blends nearby pixels in the output and can change fine strokes. Turn it off when you need to inspect the actual seam.
+
+ReStitch works with the pixels in the image. It does not perform OCR, infer missing words or recover detail lost to blur. If letters merge even at 4×, try a sharper source photo or closer scans taken at the same scale.
+
+## Save, export and recover
+
+| Goal | Command | What you get |
+| --- | --- | --- |
+| Keep editing later | **Project → Save project as** | A portable `.restitch` file with cutouts, layouts, groups, locks, enhancement settings and a reduced source preview |
+| Share one page | **Save page PNG** | The current page with a white or transparent background |
+| Share all pages | **Save all PDF** | An image-based PDF in page order on white backgrounds. Join first and check for single-piece pages before exporting. |
+
+Processing runs locally. Keep your source photos for future detection and for checking details. Project files and autosaves contain document images, so handle them as carefully as the originals. ReStitch can open legacy `.shreader` projects. Projects saved with Read enabled require version 1.1.1 or newer.
+
+ReStitch checks for changes about every 10 seconds while idle. After an interruption, choose **Project → Recover autosave** before starting new work. There is one rolling snapshot. Save named projects to keep separate versions.
+
+- **Windows** — `%LOCALAPPDATA%\ReStitch\Recovery.restitch`
+- **Linux** — `$XDG_STATE_HOME/ReStitch/Recovery.restitch` or `~/.local/state/ReStitch/Recovery.restitch`
+
+## Keyboard and mouse shortcuts
+
+| Action | Control |
+| --- | --- |
+| Undo or redo a layout edit | Ctrl+Z or Ctrl+Y, up to 60 edits in the current session |
+| Select multiple pieces | Ctrl-click or drag with Box |
+| Nudge a selection | Arrow keys |
+| Zoom | Mouse wheel or the + and − buttons |
+| Pan | Right-drag or drag in Preview |
+| Bypass snapping | Hold Alt while releasing a piece |
+| Toggle full screen | F11 |
+| Cancel a running operation when Cancel is available | Esc |
+
+## Troubleshooting and limits
+
+| What you see | What to try |
+| --- | --- |
+| One cutout contains several pieces | Use **Split** or leave wider gaps and photograph the pieces again. |
+| The app finds extra pieces on a textured table | Try a plain background and even lighting. Tiny specks may be discarded during detection. |
+| Several pieces remain on separate pages | Check the scale, then compare the torn edges manually. Move likely neighbors onto one page before rejoining. |
+| The text is sharper but the letters still look wrong | Check **Compare**, turn off gap closing and inspect the seam at 1× with text processing off. |
+| The output exceeds 40 megapixels | Lower the scale to 2× or 1×. In Edit pieces, check for a stray piece far from the rest of the page. |
+
+A batch can contain up to **80 files** and **80 detected pieces** with a combined cropped area of **24 million pixels**. ReStitch scales large inputs together so the longest side is at most **2,500 pixels**. Automatic assembly supports **2–16 fragments per page**. A single piece can remain on its own page.
 
 ## Build from source
 
-Install stable Rust with Cargo and clone this repository. Windows builds require the MSVC C++ build tools and Windows SDK resource compiler. On Ubuntu, install the native dependencies first.
+Install stable Rust with Cargo. Windows builds require the MSVC C++ build tools and Windows SDK resource compiler. On Ubuntu, install the native dependencies first.
 
 ```sh
 sudo apt-get update
@@ -64,9 +180,10 @@ cargo test --locked
 cargo build --release --locked
 ```
 
-The executable is in `target/release`. Optional photo regression tests use private fixtures excluded from Git. Set `RESTITCH_PHOTO`, `RESTITCH_NEW` and `RESTITCH_WEBP` to the matching six-, thirteen- and seven-piece fixtures before running `cargo test --release --locked -- --include-ignored`.
+The executable is in `target/release`. Run `cargo test --locked readme_walkthrough` to check the sample reconstruction. Optional photo regression tests use private fixtures excluded from Git. Set `RESTITCH_PHOTO`, `RESTITCH_NEW` and `RESTITCH_WEBP` to the matching six-, thirteen- and seven-piece fixtures before running `cargo test --release --locked -- --include-ignored`.
 
-## Releases
+[GitHub Actions](https://github.com/devkiraa/ReStitch/actions/workflows/release.yml) tests and builds both platforms. Pushing a version tag such as `v1.1.1` publishes the archives and SHA-256 checksums after both builds pass. Pull requests and pushes to `main` run the builds without publishing.
 
-[GitHub Actions](.github/workflows/release.yml) tests and builds on Windows and Linux. Pushing a version tag such as `v1.0.0` publishes both archives and checksums after both builds pass. Pull requests and main branch pushes build without publishing.
+## Report a problem
 
+[Open an issue](https://github.com/devkiraa/ReStitch/issues/new) with your operating system, ReStitch version, matching mode, piece count and steps to reproduce the problem. Use the included sample or a non-sensitive example if you share images.

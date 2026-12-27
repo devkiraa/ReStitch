@@ -72,7 +72,7 @@ impl Job {
             }
             Self::Preview => d.make_preview(ctx),
             Self::Pdf(path) => {
-                d.status = match pdf::encode(&d.book.pages, d.repair)
+                d.status = match pdf::encode(&d.book.pages, d.repair, d.enhancement)
                     .and_then(|bytes| std::fs::write(&path, bytes).map_err(|e| e.to_string()))
                 {
                     Ok(()) => format!("Saved {} pages to {}", d.book.pages.len(), path.display()),

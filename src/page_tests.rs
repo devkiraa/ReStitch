@@ -120,7 +120,7 @@ fn all_pages_pdf() {
     let mut book = mixed();
     book.join(Mode::Auto).unwrap();
     book.current = 1;
-    let bytes = pdf::encode(&book.pages, true).unwrap();
+    let bytes = pdf::encode(&book.pages, true, Default::default()).unwrap();
     let text = String::from_utf8_lossy(&bytes);
     assert!(text.contains("/Count 3 "));
     assert_eq!(text.matches("/Subtype /Image").count(), 3);
@@ -176,7 +176,7 @@ fn newspaper_with_extra_piece() {
         assert_eq!(book.pages[2].ids, [count + 2]);
         std::fs::write(
             format!("target/{var}.pdf"),
-            pdf::encode(&book.pages, true).unwrap(),
+            pdf::encode(&book.pages, true, Default::default()).unwrap(),
         )
         .unwrap();
     }
@@ -308,6 +308,10 @@ fn project_roundtrip_and_undo() {
     assert!(d.state() == joined);
     d.rotate_page(&ctx);
     d.locks.insert(d.book.active().ids[0]);
+    d.enhancement = enhance::Options {
+        scale: 2,
+        text: enhance::Text::Read,
+    };
     let locked = d.state();
     d.turn(&ctx, 0, 90);
     d.transfer(&ctx, Some(0), 1);
@@ -323,6 +327,27 @@ fn project_roundtrip_and_undo() {
     assert!(project::open(&path, &ctx).is_err());
     std::fs::remove_file(path).unwrap();
 }
+#[test]
+fn readme_walkthrough() {
+    let ctx = egui::Context::default();
+    let mut desk = Desk::default();
+    Job::Load(PathBuf::from("sample.png")).run(&mut desk, &ctx);
+    desk.threshold = 14;
+    Job::Detect.run(&mut desk, &ctx);
+    assert_eq!(desk.book.count(), 4);
+    Job::Join(true).run(&mut desk, &ctx);
+    assert_eq!(desk.book.pages.len(), 1);
+    let (page, _, _) = desk.render().unwrap();
+    let expected = image::open("sample-reconstructed.png")
+        .unwrap()
+        .into_rgba8();
+    assert_eq!(page.dimensions(), expected.dimensions());
+    assert!(
+        page == expected,
+        "Sample no longer matches the README preview"
+    );
+}
+
 #[test]
 fn auto_detect_trapezoid() {
     let img = RgbaImage::from_fn(320, 300, |x, y| {
@@ -395,6 +420,38 @@ fn partial_newsprint() {
             "{:?}",
             book.active().layout()
         );
+        if mode == Mode::Auto {
+            for (name, text) in [
+                ("plain", enhance::Text::Off),
+                ("clean", enhance::Text::Clean),
+                ("read", enhance::Text::Read),
+            ] {
+                let (img, _, _) = enhance::render(
+                    book.active(),
+                    true,
+                    true,
+                    enhance::Options { scale: 4, text },
+                )
+                .unwrap();
+                img.save(format!("target/webp-{name}.png")).unwrap();
+                if text == enhance::Text::Read {
+                    let (white, _, _) = enhance::render(
+                        book.active(),
+                        false,
+                        true,
+                        enhance::Options { scale: 4, text },
+                    )
+                    .unwrap();
+                    white.save("target/read-white.png").unwrap();
+                    for (a, b) in img.pixels().zip(white.pixels()) {
+                        if a[3] == 255 {
+                            assert_eq!(a, b);
+                        }
+                        assert_eq!(b[3], 255);
+                    }
+                }
+            }
+        }
         paper::join(pair, true)
             .unwrap()
             .save("target/newsprint-pair.png")

@@ -16,6 +16,8 @@
 *.webp
 *.png
 !sample.png
+!restitch-logo.png
+!sample-reconstructed.png
 *.tif
 *.tiff
 *.bmp

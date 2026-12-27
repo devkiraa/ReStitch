@@ -1,5 +1,5 @@
 //! Lossless RGB PDF. Each sheet has its own image size and aspect ratio.
-use crate::{book::Page, paper};
+use crate::book::Page;
 use flate2::{Compression, write::ZlibEncoder};
 use std::io::Write;
 
@@ -38,7 +38,11 @@ impl Pdf {
     }
 }
 
-pub fn encode(pages: &[Page], repair: bool) -> Result<Vec<u8>, String> {
+pub fn encode(
+    pages: &[Page],
+    repair: bool,
+    options: crate::enhance::Options,
+) -> Result<Vec<u8>, String> {
     let mut pdf = Pdf::default();
     pdf.bytes
         .extend_from_slice(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n");
@@ -52,11 +56,11 @@ pub fn encode(pages: &[Page], repair: bool) -> Result<Vec<u8>, String> {
     );
     for (i, page) in pages.iter().enumerate() {
         crate::progress(i, pages.len());
-        let (img, _, _) = paper::compose(&page.parts, false, repair)
+        let (img, _, _) = crate::enhance::render(page, false, repair, options)
             .map_err(|e| format!("Page {}. {e}", i + 1))?;
         let (w, h) = img.dimensions();
         // 144 dpi, with a cap for very wide manual layouts.
-        let scale = 0.5_f64.min(14000. / w.max(h) as f64);
+        let scale = (0.5_f64 / options.scale as f64).min(14000. / w.max(h) as f64);
         let (pw, ph) = (w as f64 * scale, h as f64 * scale);
         let content = 4 + i * 3;
         pdf.object(format!("/Type /Page /Parent 2 0 R /MediaBox [0 0 {pw:.4} {ph:.4}] /Resources << /XObject << /Im {} 0 R >> >> /Contents {content} 0 R",content+1),None);

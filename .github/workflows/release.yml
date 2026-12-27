@@ -34,10 +34,10 @@ jobs:
       - run: cargo build --release --locked
       - name: Package Windows
         if: runner.os == 'Windows'
-        run: Compress-Archive -Path target/release/ReStitch.exe,README.md -DestinationPath ReStitch-Windows-x86_64.zip
+        run: Compress-Archive -Path target/release/ReStitch.exe,README.md,restitch-logo.png,sample.png,sample-reconstructed.png -DestinationPath ReStitch-Windows-x86_64.zip
       - name: Package Linux
         if: runner.os == 'Linux'
-        run: tar -czf ReStitch-Linux-x86_64.tar.gz README.md -C target/release ReStitch
+        run: tar -czf ReStitch-Linux-x86_64.tar.gz README.md restitch-logo.png sample.png sample-reconstructed.png -C target/release ReStitch
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.platform }}
